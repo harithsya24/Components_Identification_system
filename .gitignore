@@ -212,3 +212,8 @@ __marimo__/
 NewFolder/
 artifacts/*
 validation/*
+
+# macOS
+.DS_Store
+__MACOSX/
+._*
