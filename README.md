@@ -1,109 +1,79 @@
-# ⚡ Electronics Component Detection
+# Electronics Component Detection
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue?style=flat-square&logo=python)
-![YOLOv5](https://img.shields.io/badge/Model-YOLOv5s-red?style=flat-square)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=flat-square&logo=docker)
-![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=flat-square&logo=githubactions)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+A YOLOv5s model that finds electronic components in photos, with a training pipeline, a small Flask app and a Dockerfile.
 
-> End-to-end MLOps pipeline to detect **61 types of electronic components** from images — powered by YOLOv5s, served via Flask, containerized with Docker, and automated through GitHub Actions CI/CD.
+> **Known issue: component names are not reliable yet.** The class names in `data.yaml` were matched to label IDs alphabetically, so some boxes show the wrong name. For example, a water sensor is labeled `TactSwitch`. The boxes and class IDs come from the dataset, but the names must be corrected before the app is used.
 
----
+## Results
 
-## 📌 Overview
+From the [training notebook](research/Components_Detection_Fullpipeline_YoloV5.ipynb), on 438 validation images with 2,600 labeled components:
 
-**ElectroCom-61** detects electronics parts like resistors, capacitors, sensors, Arduino boards, LEDs, and more — directly from images through a Flask web interface.
+| Metric | Value |
+|---|---|
+| Precision | 0.842 |
+| Recall | 0.889 |
+| mAP@0.5 | 0.891 |
+| mAP@0.5:0.95 | 0.570 |
 
-**Use cases:**
-- ✅ PCB assembly verification
-- ✅ Electronics inventory management
-- ✅ Automated quality inspection
-- ✅ Hobby & educational projects
+![Training and validation curves over 50 epochs](assets/training_results.png)
 
-<!-- Add sample detection image here -->
-<!-- ![Sample Detection](assets/sample_detection.jpg) -->
+These scores compare class IDs, so the naming issue should not change them. They are validation results. No separate test result is recorded, and only 45 of the 61 classes appear in the validation set.
 
----
+## Training setup
 
-## 🏗️ Project Structure
+| Setting | Value |
+|---|---|
+| Model | YOLOv5s, pretrained weights |
+| Classes | 61 |
+| Image size | 416 x 416 |
+| Batch size | 16 |
+| Epochs | 50 in the notebook, 3 by default in the pipeline |
 
-```
-Components_Identification_system/
-├── componentsDetection/       # Core pipeline package (ingestion, training, evaluation)
-├── data/                      # Dataset (train / valid / test)
-├── artifacts/                 # Model weights & training outputs
-├── yolov5/                    # YOLOv5 submodule
-├── templates/                 # Flask HTML templates
-├── research/                  # Experiments & notebooks
-├── validation/                # Validation scripts & results
-├── log/                       # Runtime logs
-├── app.py                     # Flask web app entry point
-├── Dockerfile                 # Container definition
-├── requirements.txt           # Dependencies
-└── setup.py                   # Package installer
-```
+To reproduce the notebook result, set `MODEL_TRAINER_NO_EPOCHS` to 50 in `componentsDetection/constant/training_pipeline/__init__.py`.
 
----
+## Pipeline
 
-## 🔁 Pipeline
+1. **Data ingestion:** downloads and extracts the dataset.
+2. **Data validation:** checks that the expected files are present.
+3. **Training:** fine-tunes YOLOv5s and saves `yolov5/best.pt`.
 
-```
-Data Ingestion → Preprocessing → Training → Evaluation → Flask App → Docker → CI/CD
-```
-
-| Stage | Description |
-|-------|-------------|
-| **Data Ingestion** | Downloads and organizes the 61-class dataset |
-| **Preprocessing** | Validates annotations and applies augmentation |
-| **Training** | Fine-tunes YOLOv5s on the component dataset |
-| **Evaluation** | Reports mAP, Precision, Recall, and Confusion Matrix |
-| **Flask App** | Serves predictions via a web interface |
-| **Docker** | Packages the full app into a portable container |
-| **CI/CD** | GitHub Actions auto-builds and tests on every push |
-
----
-
-## 🚀 Getting Started
+## Run it
 
 ```bash
-# Clone the repo
-git clone https://github.com/your-username/Components_Identification_system.git
+git clone https://github.com/harithsya24/Components_Identification_system.git
 cd Components_Identification_system
-
-# Install dependencies
 pip install -r requirements.txt
-python setup.py install
-
-# Run the app
+mkdir -p data
 python app.py
-
-# OR with Docker
-docker build -t componentsDetection .
-docker run -p 8080:8080 componentsDetection
 ```
 
----
+Open `http://localhost:8080`. The dataset and trained weights are not in the repository, so train first by opening `/train` or put your own weights at `yolov5/best.pt`.
 
-## 📊 Model
+With Docker:
 
-| Property | Value |
-|----------|-------|
-| Architecture | YOLOv5s |
-| Classes | 61 |
-| Input Size | 640 × 640 |
-| Serving | Flask |
-| Container | Docker |
-| CI/CD | GitHub Actions |
+```bash
+docker build -t components-detection .
+docker run -p 8080:8080 components-detection
+```
 
----
+## Repository layout
 
-## 📄 License
+| Path | Contents |
+|---|---|
+| `componentsDetection/` | Ingestion, validation and training code |
+| `research/` | Training and annotation notebooks |
+| `templates/` | Web page for the Flask app |
+| `yolov5/` | Copy of Ultralytics YOLOv5 |
+| `.github/workflows/` | Builds and publishes the Docker image. The lint and test steps are placeholders. |
 
-- **Dataset:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- **Code:** [MIT](./LICENSE)
+## Next steps
 
----
+1. Replace the class names with the dataset's original list.
+2. Evaluate on a separate test set.
+3. Add automated tests.
 
-## 🙌 Acknowledgements
+## License
 
-- [Ultralytics YOLOv5](https://github.com/ultralytics/yolov5)
+- Project code: [MIT](LICENSE)
+- `yolov5/`: [AGPL-3.0](yolov5/LICENSE), by Ultralytics. Its terms also apply when you use or share this project with YOLOv5.
+- Dataset: ElectroCom61, CC BY 4.0
